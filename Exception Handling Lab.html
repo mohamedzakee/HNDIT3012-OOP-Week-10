@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exception Handling Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,600;112,700;112,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear classroom lab, precise like a timetable
+   IDEA: a Swiss railway departure board for program flow — lines light up as control "departs"
+   PICTURE: the live code board with a stepping highlight and console
+   COLOUR and TYPE: white always (lecturer's preference), black ink, signal red for exceptions; Archivo + JetBrains Mono
+   LAYOUT: strict left edge, thick top rule, tab rail, one tool per view */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#5d5d5d;--line:#e3e3e3;--soft:#f5f5f5;--red:#e4002b;--redt:#fde8ec;--grn:#0a7d3b;--grnt:#e3f4ea;--blu:#1f5fd1;--blut:#e6eefc;--amb:#a86400;--ambt:#fdf1dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 100;overflow-x:clip}
+h1,h2,h3{font-variation-settings:"wdth" 112;line-height:1.05;margin:0;text-wrap:balance}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:6px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);padding:0 16px;font-weight:600}
+button:hover{background:var(--soft)}button.pri{background:var(--ink);color:#fff}button.pri:hover{background:#333}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink);padding:28px 0 0}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.kick{font-weight:600;color:var(--red);margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.prog{font-size:14px;color:var(--mute);text-align:right}
+.prog b{color:var(--ink);font-size:20px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:22px;border-bottom:2px solid var(--ink)}
+nav a{flex:none;padding:12px 16px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav a.on{color:var(--ink);border-color:var(--red)}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div><div class="kick">HNDIT3012 Object Oriented Programming · Week 10</div><h1>Exception Handling Lab</h1></div>
+    <div class="prog">Progress<br><b id="pTot">0</b> of 7 labs visited</div>
+  </div>
+  <nav id="nav">
+    <a href="#learn">Learn</a><a href="#hierarchy">Hierarchy</a><a href="#flow">try / catch / finally</a><a href="#stack">Propagation</a><a href="#sort">Classify</a><a href="#predict">Predict output</a><a href="#quiz">Quiz</a>
+  </nav>
+</div></header>
+
+<style>
+main{padding:28px 0 64px}
+.view{display:none}.view.on{display:block}
+.lead{font-size:17px;max-width:70ch;color:#333;margin:10px 0 22px}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{border:1.5px solid var(--line);border-radius:10px;padding:18px;background:#fff}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.t-chk{background:var(--blut);color:var(--blu)}.t-unc{background:var(--redt);color:var(--red)}.t-err{background:var(--ambt);color:var(--amb)}.t-mix{background:var(--soft);color:var(--mute)}
+pre{background:var(--soft);border-radius:8px;padding:14px;overflow-x:auto;margin:10px 0;line-height:1.55}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<main><div class="wrap">
+
+<!-- LEARN -->
+<style>
+.acc{border-top:2px solid var(--ink)}
+.acc details{border-bottom:1px solid var(--line)}
+.acc summary{list-style:none;cursor:pointer;padding:16px 0;display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:12px;align-items:baseline;font-weight:600;font-size:18px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary .n{font-variation-settings:"wdth" 112;font-weight:800;font-size:26px;color:var(--red)}
+.acc summary::after{content:"+";font-size:24px;color:var(--mute)}
+.acc details[open] summary::after{content:"−"}
+.acc .body{padding:0 0 20px 4.0em;max-width:84ch}
+@media(max-width:600px){.acc .body{padding-left:0}}
+.acc table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.acc th,.acc td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.acc th{background:var(--soft)}
+</style>
+<section class="view" id="v-learn">
+  <h2>The whole week on one board</h2>
+  <p class="lead">Open each stop in order. Every lab tab after this one lets you practise one of these ideas hands-on.</p>
+  <div class="acc" id="acc"></div>
+</section>
+
+<!-- HIERARCHY -->
+<style>
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1.5px solid var(--line)}
+.tree>ul{padding-left:0;border:0}
+.tree li{margin:6px 0}
+.tree button{min-height:40px;padding:0 12px;border-width:1.5px;font-size:15px;text-align:left}
+.tree button.chk{border-color:var(--blu);background:var(--blut)}.tree button.unc{border-color:var(--red);background:var(--redt)}.tree button.err{border-color:var(--amb);background:var(--ambt)}
+.tree button.sel{outline:3px solid var(--ink);outline-offset:2px}
+#hInfo h3{font-size:24px;font-weight:800;margin:8px 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+</style>
+<section class="view" id="v-hierarchy">
+  <h2>Click any class in the family tree</h2>
+  <p class="lead">Every exception descends from <code>Throwable</code>. Colour tells you whether the compiler forces you to handle it.</p>
+  <div class="legend"><span class="tag t-chk">Checked</span><span class="tag t-unc">Unchecked (runtime)</span><span class="tag t-err">Error (unchecked)</span><span class="tag t-mix">Mixed parent</span></div>
+  <div class="grid2">
+    <div class="card tree" id="tree"></div>
+    <div class="card" id="hInfo"></div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<style>
+.board{background:#111;color:#eee;border-radius:10px;padding:14px 0;overflow-x:auto}
+.ln{display:grid;grid-template-columns:3em minmax(max-content,1fr);font:14px/1.9 "JetBrains Mono",monospace;padding-right:16px;transition:background .25s}
+.ln span{white-space:pre}.ln i{font-style:normal;color:#777;text-align:right;padding-right:14px}
+.ln.cur{background:#2d2d2d;box-shadow:inset 5px 0 0 #fff}
+.ln.thr{background:#5a0d1c;box-shadow:inset 5px 0 0 var(--red)}
+.ln.skp{opacity:.35}
+.con{background:var(--soft);border-radius:8px;padding:12px 14px;min-height:110px;font:14px/1.7 "JetBrains Mono",monospace;white-space:pre-wrap;border-left:5px solid var(--ink)}
+.con .e{color:var(--red)}
+.note{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--blut);min-height:72px}
+.note.bad{background:var(--redt)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg button{font-weight:600}.seg button.on{background:var(--ink);color:#fff}
+label.k{font-size:14px;font-weight:600;color:var(--mute);display:block;margin:14px 0 6px}
+</style>
+<section class="view" id="v-flow">
+  <h2>Watch control jump through try, catch and finally</h2>
+  <p class="lead">Pick a scenario, then press Step. Red marks the line that throws; faded lines are skipped.</p>
+  <div class="seg" id="fScen"></div>
+  <div class="grid2">
+    <div><div class="board" id="fBoard"></div>
+      <div class="row" style="margin-top:12px"><button class="pri" id="fStep">Step</button><button id="fRun">Run all</button><button id="fReset">Reset</button></div></div>
+    <div><label class="k">Console output</label><div class="con" id="fCon"></div><div class="note" id="fNote"></div></div>
+  </div>
+</section>
+
+<!-- STACK -->
+<style>
+.stk{display:flex;flex-direction:column-reverse;gap:8px;min-height:300px;justify-content:flex-start;padding:12px;border:2px dashed var(--line);border-radius:10px}
+.fr{border:2px solid var(--ink);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;transition:transform .3s,opacity .3s}
+.fr.hot{border-color:var(--red);background:var(--redt)}
+.fr.ok{border-color:var(--grn);background:var(--grnt)}
+.fr.gone{opacity:.35;border-style:dashed}
+.fr b{font-family:"JetBrains Mono",monospace}
+.log{list-style:none;padding:0;margin:0;font-size:15px}
+.log li{padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+<section class="view" id="v-stack">
+  <h2>Follow an exception down the call stack</h2>
+  <p class="lead"><code>main</code> calls <code>p()</code>, which calls <code>n()</code>, which calls <code>m()</code>. <code>m()</code> divides by zero. Choose where the <code>try-catch</code> lives and see who handles it.</p>
+  <div class="seg" id="sWhere"></div>
+  <div class="grid2">
+    <div><pre id="sCode"></pre></div>
+    <div><div class="stk" id="sStack"></div>
+      <div class="row" style="margin:12px 0"><button class="pri" id="sStep">Step</button><button id="sReset">Reset</button></div>
+      <label class="k">What happened</label><ul class="log" id="sLog"></ul><label class="k">Console output</label><div class="con" id="sCon"></div></div>
+  </div>
+</section>
+
+<!-- SORT -->
+<style>
+.big{font:800 clamp(26px,4vw,40px)/1.1 "JetBrains Mono",monospace;margin:18px 0;overflow-wrap:anywhere}
+.score{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px}
+.score div{font-size:14px;color:var(--mute)}.score b{display:block;font-size:30px;color:var(--ink);font-variation-settings:"wdth" 112}
+.fb{min-height:60px;margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--soft)}
+.fb.y{background:var(--grnt)}.fb.n{background:var(--redt)}
+</style>
+<section class="view" id="v-sort">
+  <h2>Checked, unchecked or Error?</h2>
+  <p class="lead">Classify each class as fast as you can. The rule: under <code>RuntimeException</code> or <code>Error</code> means unchecked; anything else under <code>Exception</code> is checked.</p>
+  <div class="card">
+    <div class="score"><div>Score<b id="cS">0</b></div><div>Answered<b id="cA">0</b></div><div>Streak<b id="cK">0</b></div></div>
+    <div class="big" id="cName"></div>
+    <div class="row"><button id="cb-chk" style="border-color:var(--blu)">Checked</button><button id="cb-unc" style="border-color:var(--red)">Unchecked runtime</button><button id="cb-err" style="border-color:var(--amb)">Error</button></div>
+    <div class="fb" id="cFb">Pick a category.</div>
+  </div>
+</section>
+
+<!-- PREDICT -->
+<style>
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts button{text-align:left;font-family:"JetBrains Mono",monospace;font-weight:400;white-space:pre-wrap;padding:10px 14px;font-size:14px;border-color:var(--line)}
+.opts button.y{border-color:var(--grn);background:var(--grnt)}.opts button.n{border-color:var(--red);background:var(--redt)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+</style>
+<section class="view" id="v-predict">
+  <h2>Predict the exact output</h2>
+  <p class="lead">Exam favourite: read the code, choose what prints. Watch for <code>print</code> versus <code>println</code>.</p>
+  <div class="grid2"><div class="card"><div class="row" style="justify-content:space-between"><b id="pQn"></b><span class="tag t-mix" id="pSc"></span></div><pre id="pCode"></pre></div>
+  <div class="card"><b>What is printed?</b><div class="opts" id="pOpts"></div><div class="fb" id="pFb">Choose an option.</div>
+  <div class="pager"><button id="pPrev">Previous</button><button class="pri" id="pNext">Next</button></div></div></div>
+</section>
+
+<!-- QUIZ -->
+<section class="view" id="v-quiz">
+  <h2>Ten-question check</h2>
+  <p class="lead">One attempt per question. Explanations appear after you answer.</p>
+  <div class="card" style="max-width:820px"><div class="row" style="justify-content:space-between"><b id="qQn"></b><span class="tag t-mix" id="qSc"></span></div>
+  <h3 id="qText" style="font-size:22px;margin:14px 0 4px;font-variation-settings:'wdth' 100;font-weight:600;line-height:1.35"></h3>
+  <div class="opts" id="qOpts"></div><div class="fb" id="qFb">Choose an answer.</div>
+  <div class="pager"><button id="qRestart">Restart</button><button class="pri" id="qNext">Next</button></div></div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={};try{store=JSON.parse(localStorage.getItem('w10lab')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('w10lab',JSON.stringify(store))}catch(e){}};
+store.seen=store.seen||[];
+
+/* ---------- routing ---------- */
+const views=['learn','hierarchy','flow','stack','sort','predict','quiz'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'learn';
+  views.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  if(!store.seen.includes(v)){store.seen.push(v);save()} $('#pTot').textContent=store.seen.length;}
+addEventListener('hashchange',route);
+
+/* ---------- learn ---------- */
+const learn=[
+['Program errors','<table><tr><th>Type</th><th>Found</th><th>Example</th></tr><tr><td>Syntax</td><td>Compile time</td><td><code>int x = 5</code> (no semicolon)</td></tr><tr><td>Runtime</td><td>While running</td><td><code>10 / 0</code></td></tr><tr><td>Logical</td><td>Never; output is wrong</td><td><code>a + b / 2</code> for an average</td></tr></table><p>Runtime errors come from missing files, dropped networks, lack of memory, OS limits and bad data. Exceptions handle these.</p>'],
+['What is an exception?','<p>An event during execution that <b>disrupts the normal flow</b> of instructions. The failing method creates an <b>exception object</b> (type, message, program state) and hands it to the runtime. That hand-over is called <b>throwing</b>. The runtime then searches the call stack for a matching <code>catch</code>; if none exists, the program prints a stack trace and stops.</p>'],
+['Checked vs unchecked','<table><tr><th></th><th>Checked</th><th>Unchecked</th><th>Error</th></tr><tr><td>Compiler checks?</td><td>Yes</td><td>No</td><td>No</td></tr><tr><td>Parent</td><td><code>Exception</code></td><td><code>RuntimeException</code></td><td><code>Error</code></td></tr><tr><td>Examples</td><td>IOException, SQLException</td><td>ArithmeticException, NullPointerException</td><td>OutOfMemoryError, StackOverflowError</td></tr></table>'],
+['try and catch','<pre>try {\n    int c = 4 / 0;          // throws\n    System.out.println(c);  // skipped\n} catch (ArithmeticException e) {\n    System.out.print("Error" + e.toString());\n}</pre><p>Output: <code>Errorjava.lang.ArithmeticException: / by zero</code>. With several catch blocks, the <b>first match</b> runs, so put specific types before <code>Exception</code>, or the code will not compile.</p>'],
+['finally','<p>Runs whether or not an exception occurred, even after a <code>return</code>. It is skipped only by <code>System.exit()</code> or a JVM crash. Use it to close files and connections, or use try-with-resources.</p>'],
+['Nested try','<p>An inner catch gets the first chance. If it handles the exception, the outer try continues normally. If it does not match, the exception moves to the outer catch.</p>'],
+['Propagation','<p>An uncaught exception <b>drops down the call stack</b> to the calling method, again and again, until a matching catch is found or <code>main</code> is passed and the program ends.</p>'],
+['throw, throws and rethrow','<pre>static void check(int age) {\n    if (age &lt; 18) throw new ArithmeticException("not valid");\n}\nstatic void read() throws IOException { ... }\ncatch (NullPointerException e) { ...; throw e; } // rethrow</pre><p><code>throw</code> + an object, inside a method. <code>throws</code> + class names, in the signature, needed for checked exceptions only.</p>'],
+['Custom exceptions','<pre>class InvalidMarksException extends Exception {\n    InvalidMarksException(String m) { super(m); }\n}</pre><p>Extend <code>Exception</code> for checked or <code>RuntimeException</code> for unchecked.</p>']];
+$('#acc').innerHTML=learn.map((l,i)=>`<details${i===0?' open':''}><summary><span class="n">${String(i+1).padStart(2,'0')}</span><span>${l[0]}</span></summary><div class="body">${l[1]}</div></details>`).join('');
+
+/* ---------- hierarchy ---------- */
+const H={Throwable:{k:'mix',p:'Object',d:'Superclass of every error and exception. Only Throwable objects can be thrown or caught.',c:'catch (Throwable t)  // catches everything; avoid'},
+Exception:{k:'mix',p:'Throwable',d:'Conditions a program can reasonably handle. Its direct subclasses (not RuntimeException) are checked.',c:'catch (Exception e)  // catches checked and runtime exceptions'},
+IOException:{k:'chk',p:'Exception',d:'Input/output failure: reading or writing files, streams, sockets.',c:'new BufferedReader(new FileReader("a.txt")).readLine();'},
+FileNotFoundException:{k:'chk',p:'IOException',d:'The file at the given path does not exist or cannot be opened.',c:'new FileReader("C:\\\\test\\\\missing.txt");'},
+SQLException:{k:'chk',p:'Exception',d:'A database access error: bad SQL, lost connection.',c:'stmt.executeQuery("SELEC * FROM student");'},
+ClassNotFoundException:{k:'chk',p:'Exception',d:'A class cannot be loaded by name at run time.',c:'Class.forName("com.mysql.Driverx");'},
+IllegalAccessException:{k:'chk',p:'Exception',d:'Reflection tried to access a member it is not allowed to.',c:'throw new IllegalAccessException("demo");'},
+RuntimeException:{k:'unc',p:'Exception',d:'Programming bugs and improper API use. It and all its subclasses are unchecked.',c:'throw new RuntimeException("bug");'},
+ArithmeticException:{k:'unc',p:'RuntimeException',d:'An illegal arithmetic condition, most often integer division by zero.',c:'int z = 10 / 0;'},
+NullPointerException:{k:'unc',p:'RuntimeException',d:'Using a reference that points to null.',c:'String s = null; s.length();'},
+ArrayIndexOutOfBoundsException:{k:'unc',p:'RuntimeException',d:'Index below 0 or at/after the array length.',c:'int[] a = new int[3]; a[3] = 1;'},
+ClassCastException:{k:'unc',p:'RuntimeException',d:'Casting an object to a type it is not.',c:'Object o = "hi"; Integer i = (Integer) o;'},
+IllegalArgumentException:{k:'unc',p:'RuntimeException',d:'A method received an inappropriate argument. (The slides call this InvalidArgumentException.)',c:'throw new IllegalArgumentException("age must be positive");'},
+NumberFormatException:{k:'unc',p:'IllegalArgumentException',d:'A string could not be converted to a number.',c:'Integer.parseInt("12a");'},
+Error:{k:'err',p:'Throwable',d:'Serious problems beyond the program\'s control. Unchecked and usually not caught.',c:'// you rarely write code for these'},
+VirtualMachineError:{k:'err',p:'Error',d:'The JVM is broken or out of resources.',c:'// parent of OutOfMemoryError and StackOverflowError'},
+OutOfMemoryError:{k:'err',p:'VirtualMachineError',d:'The heap has no space left for new objects.',c:'long[][] x = new long[100000][100000];'},
+StackOverflowError:{k:'err',p:'VirtualMachineError',d:'Recursion too deep: the call stack is full.',c:'static void f() { f(); }'},
+AssertionError:{k:'err',p:'Error',d:'An assert statement failed (when assertions are enabled).',c:'assert age > 0 : "age must be positive";'}};
+const kidsOf=n=>Object.keys(H).filter(k=>H[k].p===n);
+const kmap={chk:['t-chk','Checked'],unc:['t-unc','Unchecked'],err:['t-err','Error (unchecked)'],mix:['t-mix','Mixed parent']};
+const branch=n=>`<li><button class="${H[n].k}" data-n="${n}">${n}</button>${kidsOf(n).length?'<ul>'+kidsOf(n).map(branch).join('')+'</ul>':''}</li>`;
+$('#tree').innerHTML='<ul>'+branch('Throwable')+'</ul>';
+function showH(n){const h=H[n],chain=[];let c=n;while(H[c]){chain.unshift(c);c=H[c].p}
+  document.querySelectorAll('#tree button').forEach(b=>b.classList.toggle('sel',b.dataset.n===n));
+  const must=h.k==='chk'?'Yes. You must catch it or declare it with <code>throws</code>, or the code will not compile.':h.k==='mix'?'Depends on the subclass.':'No. The compiler does not force you to handle it.';
+  $('#hInfo').innerHTML=`<span class="tag ${kmap[h.k][0]}">${kmap[h.k][1]}</span><h3>${n}</h3><p class="mono" style="color:var(--mute);overflow-wrap:anywhere">${chain.join(' → ')}</p><p>${esc(h.d)}</p><p><b>Must handle?</b> ${must}</p><b>Typical trigger</b><pre>${esc(h.c)}</pre>`;}
+$('#tree').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showH(b.dataset.n)});
+showH('ArithmeticException');
+
+/* ---------- flow simulator ---------- */
+const scen=[
+ {id:'ok',t:'No exception',b:'2',cat:'ArithmeticException',l3:'System.out.println(c);',
+  steps:[[1,'','a = 4, b = 2.'],[2,'','4 / 2 = 2. No problem.'],[3,'2','Prints 2. The try block finishes normally.'],[4,'','No exception, so the catch block is skipped.',[4,5]],[7,'finally runs','finally always runs.'],[9,'after try','Normal flow continues.']]},
+ {id:'caught',t:'Exception caught',b:'0',cat:'ArithmeticException',l3:'System.out.println(c);',
+  steps:[[1,'','a = 4, b = 0.'],[2,'','4 / 0: the JVM creates an ArithmeticException object and throws it.','thr'],[3,'','The rest of the try block is skipped.',[3]],[4,'','Catch type ArithmeticException matches the thrown object.'],[5,'Error: / by zero','The handler runs. e.getMessage() is "/ by zero".'],[7,'finally runs','finally runs after the catch.'],[9,'after try','The exception was handled, so the program continues.']]},
+ {id:'miss',t:'Wrong catch type',b:'0',cat:'NullPointerException',l3:'System.out.println(c);',
+  steps:[[1,'','a = 4, b = 0.'],[2,'','4 / 0 throws ArithmeticException.','thr'],[3,'','The rest of the try block is skipped.',[3]],[4,'','Catch expects NullPointerException: no match, handler skipped.',[4,5]],[7,'finally runs','finally still runs before the exception leaves the method.'],[9,'!Exception in thread "main" java.lang.ArithmeticException: / by zero','Unhandled: the default handler prints the trace and the program stops. "after try" never prints.',[9],'bad']]},
+ {id:'exit',t:'System.exit in try',b:'2',cat:'ArithmeticException',l3:'System.exit(0);',
+  steps:[[1,'','a = 4, b = 2.'],[2,'','4 / 2 = 2.'],[3,'','System.exit(0) shuts down the JVM immediately.'],[8,'','Nothing else runs: this is the one case where finally is skipped.',[4,5,6,7,8,9],'bad']]}];
+let fs=scen[1],fi=0;
+const fLines=s=>['try {','    int a = 4, b = '+s.b+';','    int c = a / b;','    '+s.l3,'} catch ('+s.cat+' e) {','    System.out.println("Error: " + e.getMessage());','} finally {','    System.out.println("finally runs");','}','System.out.println("after try");'];
+$('#fScen').innerHTML=scen.map(s=>`<button data-s="${s.id}">${s.t}</button>`).join('');
+function fDraw(){const L=fLines(fs),cur=fi>0?fs.steps[fi-1]:null,thr=new Set(),skip=new Set();
+  fs.steps.slice(0,fi).forEach(s=>{if(s[3]==='thr')thr.add(s[0]);if(Array.isArray(s[3]))s[3].forEach(x=>skip.add(x))});
+  $('#fBoard').innerHTML=L.map((t,i)=>`<div class="ln ${cur&&cur[0]===i&&!Array.isArray(cur[3])?'cur':''} ${thr.has(i)?'thr':''} ${skip.has(i)?'skp':''}"><i>${i+1}</i><span>${esc(t)}</span></div>`).join('');
+  const out=fs.steps.slice(0,fi).map(s=>s[1]).filter(Boolean);
+  $('#fCon').innerHTML=out.map(o=>o[0]==='!'?`<span class="e">${esc(o.slice(1))}</span>`:esc(o)).join('\n')||'<span style="color:var(--mute)">(nothing yet)</span>';
+  $('#fNote').textContent=cur?cur[2]:'Press Step to execute the first line.';
+  $('#fNote').classList.toggle('bad',!!(cur&&cur[4]==='bad'));
+  $('#fStep').disabled=fi>=fs.steps.length;
+  document.querySelectorAll('#fScen button').forEach(b=>b.classList.toggle('on',b.dataset.s===fs.id));}
+$('#fScen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fs=scen.find(s=>s.id===b.dataset.s);fi=0;fDraw()});
+$('#fStep').onclick=()=>{if(fi<fs.steps.length){fi++;fDraw()}};
+$('#fRun').onclick=()=>{fi=fs.steps.length;fDraw()};
+$('#fReset').onclick=()=>{fi=0;fDraw()};
+fDraw();
+
+/* ---------- propagation ---------- */
+const wh=[['p','Catch in p() (slides)'],['n','Catch in n()'],['main','Catch in main()'],['none','No catch anywhere']];
+let sw='p',ss=[],sk=0;
+$('#sWhere').innerHTML=wh.map(w=>`<button data-w="${w[0]}">${w[1]}</button>`).join('');
+function sCode(w){const wrap=(name,call,ind)=>w===name?`${ind}try {\n${ind}    ${call}\n${ind}} catch (Exception e) {\n${ind}    System.out.println("exception handled in ${name}");\n${ind}}`:`${ind}${call}`;
+  return `class Demo {\n    void m() { int data = 50 / 0; }\n    void n() {\n${wrap('n','m();','        ')}\n    }\n    void p() {\n${wrap('p','n();','        ')}\n    }\n    public static void main(String args[]) {\n        Demo obj = new Demo();\n${wrap('main','obj.p();','        ')}\n        System.out.println("normal flow...");\n    }\n}`;}
+function sBuild(){const fr=['main','p','n','m'],st=[];
+  fr.forEach((f,i)=>st.push({frames:fr.slice(0,i+1),hot:null,msg:`${f}() is called and pushed on the stack.`}));
+  st.push({frames:fr.slice(),hot:'m',msg:'m() divides 50 by 0: ArithmeticException is thrown at the top of the stack.'});
+  let alive=fr.slice(),out=[];
+  for(const f of ['m','n','p','main']){
+    if(f===sw){st.push({frames:alive.slice(),ok:f,msg:`${f}() has a matching catch: the exception is handled here.`,out:'exception handled in '+f});out.push('exception handled in '+f);
+      st.push({frames:['main'],ok:null,msg:'Execution continues normally in main().',out:'normal flow...'});return st;}
+    alive=alive.filter(x=>x!==f);
+    st.push({frames:alive.slice(),gone:f,msg:f==='main'?'main() has no handler either. The JVM default handler prints the stack trace and terminates.':`${f}() has no try-catch, so it is popped and the exception drops to ${alive.at(-1)}().`,out:f==='main'?'!Exception in thread "main" java.lang.ArithmeticException: / by zero':null});}
+  return st;}
+function sDraw(){$('#sCode').textContent=sCode(sw);
+  document.querySelectorAll('#sWhere button').forEach(b=>b.classList.toggle('on',b.dataset.w===sw));
+  const cur=sk?ss[sk-1]:{frames:[],msg:''},all=['main','p','n','m'];
+  $('#sStack').innerHTML=all.filter(f=>cur.frames.includes(f)||cur.gone===f).map(f=>`<div class="fr ${cur.hot===f?'hot':''} ${cur.ok===f?'ok':''} ${cur.gone===f?'gone':''}"><b>${f}()</b><span>${cur.hot===f?'throws':cur.ok===f?'catches':cur.gone===f?'popped':''}</span></div>`).join('')||'<span style="color:var(--mute)">Stack is empty. Press Step.</span>';
+  $('#sLog').innerHTML=ss.slice(0,sk).map(s=>`<li>${esc(s.msg)}</li>`).join('');
+  const out=ss.slice(0,sk).map(s=>s.out).filter(Boolean);
+  $('#sCon').innerHTML=out.map(o=>o[0]==='!'?`<span class="e">${esc(o.slice(1))}</span>`:esc(o)).join('\n')||'<span style="color:var(--mute)">(nothing yet)</span>';
+  $('#sStep').disabled=sk>=ss.length;}
+$('#sWhere').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sw=b.dataset.w;ss=sBuild();sk=0;sDraw()});
+$('#sStep').onclick=()=>{if(sk<ss.length){sk++;sDraw()}};
+$('#sReset').onclick=()=>{sk=0;sDraw()};
+ss=sBuild();sDraw();
+
+/* ---------- classify ---------- */
+const pool=Object.keys(H).filter(k=>H[k].k!=='mix').concat(['StringIndexOutOfBoundsException','InterruptedException','CloneNotSupportedException','NegativeArraySizeException','InputMismatchException','NoClassDefFoundError']);
+const extra={StringIndexOutOfBoundsException:['unc','IndexOutOfBoundsException → RuntimeException'],InterruptedException:['chk','Exception (thrown by Thread.sleep)'],CloneNotSupportedException:['chk','Exception'],NegativeArraySizeException:['unc','RuntimeException'],InputMismatchException:['unc','NoSuchElementException → RuntimeException (Scanner)'],NoClassDefFoundError:['err','LinkageError → Error']};
+const kindOf=n=>H[n]?H[n].k:extra[n][0];const parOf=n=>H[n]?H[n].p:extra[n][1];
+let cs=0,ca=0,ck=0,cn='',cLock=false;
+const nextC=()=>{let n;do{n=pool[Math.floor(Math.random()*pool.length)]}while(n===cn);cn=n;cLock=false;$('#cName').textContent=n};
+function ans(k){if(cLock)return;cLock=true;ca++;const r=kindOf(cn),good=r===k;if(good){cs++;ck++}else ck=0;
+  $('#cS').textContent=cs;$('#cA').textContent=ca;$('#cK').textContent=ck;
+  const fb=$('#cFb');fb.className='fb '+(good?'y':'n');
+  fb.innerHTML=`<b>${good?'Correct.':'Not quite.'}</b> ${esc(cn)} is <b>${kmap[r][1].toLowerCase()}</b>; its parent is ${esc(parOf(cn))}.`;
+  setTimeout(nextC,1400);}
+$('#cb-chk').onclick=()=>ans('chk');$('#cb-unc').onclick=()=>ans('unc');$('#cb-err').onclick=()=>ans('err');
+nextC();
+
+/* ---------- predict ---------- */
+const P=[
+ {c:'try {\n    System.out.print("A");\n    int x = 5 / 0;\n    System.out.print("B");\n} catch (ArithmeticException e) {\n    System.out.print("C");\n} finally {\n    System.out.print("D");\n}\nSystem.out.print("E");',o:['ABCDE','ACDE','ACE','AD'],a:1,x:'"B" is skipped because the line before it throws. Catch, finally and the code after all run.'},
+ {c:'try {\n    String s = null;\n    System.out.println(s.length());\n} catch (ArithmeticException e) {\n    System.out.println("Math");\n} finally {\n    System.out.println("Finally");\n}\nSystem.out.println("After");',o:['Math\nFinally\nAfter','Finally\nAfter','Finally\n(then NullPointerException crash)','Math\nAfter'],a:2,x:'NullPointerException does not match ArithmeticException. finally runs, then the exception escapes and "After" never prints.'},
+ {c:'static int test() {\n    try { return 1; }\n    finally { System.out.println("F"); }\n}\n// main:\nSystem.out.println(test());',o:['1','F\n1','1\nF','Compile error'],a:1,x:'finally runs before the method actually returns, so "F" prints first.'},
+ {c:'try {\n    try {\n        System.out.println("going to divide");\n        int b = 39 / 0;\n    } catch (ArithmeticException e) {\n        System.out.println(e);\n    }\n    System.out.println("other statement");\n} catch (Exception e) {\n    System.out.println("handeled");\n}\nSystem.out.println("normal flow..");',o:['going to divide\nhandeled\nnormal flow..','going to divide\njava.lang.ArithmeticException: / by zero\nother statement\nnormal flow..','going to divide\njava.lang.ArithmeticException: / by zero\nhandeled\nnormal flow..','going to divide\nother statement\nnormal flow..'],a:1,x:'The inner catch handles it, so the outer try continues and the outer catch is skipped.'},
+ {c:'try {\n    int n = Integer.parseInt("12a");\n    System.out.println(n);\n} catch (IllegalArgumentException e) {\n    System.out.println("Bad number");\n} catch (Exception e) {\n    System.out.println("Other");\n}',o:['12','Other','Bad number','Compile error'],a:2,x:'NumberFormatException extends IllegalArgumentException, so the first catch matches.'},
+ {c:'static void fun() {\n    try {\n        throw new NullPointerException("demo");\n    } catch (NullPointerException e) {\n        System.out.println("Caught inside fun().");\n        throw e;\n    }\n}\n// main:\ntry { fun(); }\ncatch (NullPointerException e) {\n    System.out.println("Caught in main.");\n}',o:['Caught inside fun().','Caught in main.','Caught inside fun().\nCaught in main.','Compile error: throw e not allowed'],a:2,x:'fun() handles it, then rethrows the same object; main catches it again.'},
+ {c:'try {\n    int x = 10 / 0;\n} catch (Exception e) {\n    System.out.println("E");\n} catch (ArithmeticException e) {\n    System.out.println("A");\n}',o:['E','A','E\nA','Compile error'],a:3,x:'ArithmeticException has already been caught by Exception above it: the second catch is unreachable, which is a compile error.'},
+ {c:'try {\n    int a = 4, b = 0;\n    System.out.println(a / b);\n} catch (ArithmeticException E) {\n    System.out.print("Error" + E.toString());\n} finally {\n    System.out.print("End");\n}',o:['Error / by zeroEnd','Errorjava.lang.ArithmeticException: / by zeroEnd','Errorjava.lang.ArithmeticException: / by zero\nEnd','End'],a:1,x:'toString() gives class name + message, and print adds no newline, so "End" joins the same line.'}];
+let pi=0;store.pp=store.pp||{};
+function pDraw(){const q=P[pi],done=store.pp[pi];
+  $('#pQn').textContent=`Snippet ${pi+1} of ${P.length}`;$('#pCode').textContent=q.c;
+  $('#pSc').textContent=`${Object.values(store.pp).filter(v=>v.ok).length} correct`;
+  $('#pOpts').innerHTML=q.o.map((o,i)=>`<button data-i="${i}" class="${done?(i===q.a?'y':i===done.pick?'n':''):''}" ${done?'disabled':''}>${esc(o)}</button>`).join('');
+  const fb=$('#pFb');if(done){fb.className='fb '+(done.ok?'y':'n');fb.innerHTML=`<b>${done.ok?'Correct.':'Not quite.'}</b> ${esc(q.x)}`}else{fb.className='fb';fb.textContent='Choose an option.'}
+  $('#pPrev').disabled=pi===0;$('#pNext').disabled=pi===P.length-1;}
+$('#pOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||store.pp[pi])return;const i=+b.dataset.i;store.pp[pi]={pick:i,ok:i===P[pi].a};save();pDraw()});
+$('#pPrev').onclick=()=>{if(pi>0){pi--;pDraw()}};$('#pNext').onclick=()=>{if(pi<P.length-1){pi++;pDraw()}};
+pDraw();
+
+/* ---------- quiz ---------- */
+const Q=[
+ ['Which of these is a checked exception?',['NullPointerException','ArithmeticException','IOException','ArrayIndexOutOfBoundsException'],2,'IOException extends Exception directly, not RuntimeException.'],
+ ['What is the superclass of all errors and exceptions in Java?',['Exception','Error','Throwable','RuntimeException'],2,'java.lang.Throwable is the root of the hierarchy.'],
+ ['Which keyword appears in a method signature to declare exceptions?',['throw','throws','try','finally'],1,'throws lists exception classes in the signature; throw raises one object.'],
+ ['StackOverflowError is…',['a checked exception','a runtime exception','an Error','a syntax error'],2,'It extends VirtualMachineError, which extends Error.'],
+ ['Which combination is NOT valid Java?',['try-catch','try-finally','try-catch-finally','try on its own'],3,'A try must be followed by at least one catch or a finally.'],
+ ['A program compiles and runs but prints the wrong average. This is a…',['syntax error','runtime error','logical error','checked exception'],2,'Logical errors produce wrong results without any error message.'],
+ ['When does a finally block NOT run?',['When no exception occurs','When the catch block runs','When try contains return','When System.exit(0) is called'],3,'System.exit stops the JVM immediately; finally is skipped.'],
+ ['Creating an exception object and handing it to the runtime system is called…',['catching','throwing','propagating','declaring'],1,'This is the definition of throwing an exception.'],
+ ['For which exceptions is the throws keyword required?',['Checked only','Unchecked only','Errors only','All exceptions'],0,'Using throws for unchecked exceptions is allowed but meaningless.'],
+ ['If m() throws, n() called m() without a try, and p() called n() inside try-catch(Exception), who handles it?',['m()','n()','p()','The JVM'],2,'The exception propagates down from m() through n() to p(), where the catch matches.']];
+let qi=0,qs=0,qd=null;
+function qDraw(){if(qi>=Q.length){$('#qQn').textContent='Finished';$('#qText').textContent=`You scored ${qs} out of ${Q.length}.`;$('#qOpts').innerHTML='';const fb=$('#qFb');fb.className='fb '+(qs>=7?'y':'n');fb.textContent=qs>=7?'Well done. Try the Predict output tab next.':'Revise the Learn tab and the hierarchy, then restart.';$('#qNext').disabled=true;$('#qSc').textContent=`${qs} / ${Q.length}`;return}
+  const q=Q[qi];$('#qQn').textContent=`Question ${qi+1} of ${Q.length}`;$('#qSc').textContent=`${qs} correct`;$('#qText').textContent=q[0];
+  $('#qOpts').innerHTML=q[1].map((o,i)=>`<button data-i="${i}" style="font-family:Archivo,sans-serif" class="${qd!==null?(i===q[2]?'y':i===qd?'n':''):''}" ${qd!==null?'disabled':''}>${esc(o)}</button>`).join('');
+  const fb=$('#qFb');if(qd!==null){fb.className='fb '+(qd===q[2]?'y':'n');fb.innerHTML=`<b>${qd===q[2]?'Correct.':'Not quite.'}</b> ${esc(q[3])}`}else{fb.className='fb';fb.textContent='Choose an answer.'}
+  $('#qNext').disabled=qd===null;$('#qNext').textContent=qi===Q.length-1?'See score':'Next';}
+$('#qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||qd!==null)return;qd=+b.dataset.i;if(qd===Q[qi][2])qs++;qDraw()});
+$('#qNext').onclick=()=>{qi++;qd=null;qDraw()};
+$('#qRestart').onclick=()=>{qi=0;qs=0;qd=null;$('#qNext').disabled=false;qDraw()};
+qDraw();
+
+route();
+}
+</script>
+</body>
+</html>
